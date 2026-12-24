@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anamorphic drawing generator: turn a photo into a 3D illusion on paper | TiltPop</title>
+<meta name="description" content="Free anamorphic drawing generator. Load a photo, set where the camera stands and print a sheet that looks like a real object standing on the table. Shadow, cut line, true-size PDF. Runs in your browser.">
+<meta name="theme-color" content="#bfe3f7">
+<link rel="canonical" href="https://priyanshugetrekt.github.io/anamorphic-3d-illusion-generator-from-photo/">
+<meta property="og:title" content="TiltPop: print a photo that stands up off the paper">
+<meta property="og:description" content="Free anamorphic drawing generator that runs in your browser.">
+<meta property="og:image" content="https://priyanshugetrekt.github.io/anamorphic-3d-illusion-generator-from-photo/docs/banner.png">
+<link rel="icon" href="docs/icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem('tiltpop')||'{}').theme;document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day')}catch(e){document.documentElement.dataset.theme='day'}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 2h10v20H7z" fill="currentColor"/><path d="M9 5h6v12H9z" fill="var(--paper)"/></symbol>
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M2 20h20v2H2zM3 11l7 1-1 6-7-1z" fill="currentColor"/><path d="M12 15l9 4H11z" fill="currentColor" opacity=".45"/></symbol>
+  <symbol id="i-stand" viewBox="0 0 24 24"><path d="M5 6h6l1 15H9l-1-7-1 7H4z" fill="currentColor"/><path d="M5.500 1h5v4h-5z" fill="currentColor"/><path d="M14 13h8v2h-8zM17 15h2v6h-2z" fill="currentColor" opacity=".5"/></symbol>
+  <symbol id="i-far" viewBox="0 0 24 24"><path d="M1 10h5v10H1z" fill="currentColor"/><path d="M8 14h2v2H8zM12 14h2v2h-2z" fill="currentColor" opacity=".5"/><path d="M16 9l4-3 3 4-1 10h-5z" fill="currentColor"/></symbol>
+  <symbol id="i-floor" viewBox="0 0 24 24"><path d="M7 6h14l2 14H1z" fill="currentColor"/><path d="M13.500 6h1l1 14h-2zM4.500 12.500h17v1h-17z" fill="var(--paper)"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4v4h5a6 6 0 010 12H7v-3h7a3 3 0 000-6H9v4L2 9.500z" fill="currentColor"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 1l2 4 4-2 0 4 4 1-2 4 2 4-4 1 0 4-4-2-2 4-2-4-4 2 0-4-4-1 2-4-2-4 4-1 0-4 4 2z" fill="currentColor"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14 2A10 10 0 1021 17 9 9 0 0114 2z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<main>
+<section class="stage" id="stage" aria-label="TiltPop workbench">
+  <canvas id="scene" tabindex="0" role="application" aria-label="3D view of the print on a table. Drag or use the arrow keys to walk around it. Press Home for the sweet spot, End for the view from above."></canvas>
+  <p id="nogl" class="nogl" hidden>This browser cannot show the 3D table (WebGL 2 is missing or switched off). Everything else works: the flat print, the PDF and printing.</p>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="TiltPop start page"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M4 44l18-12h38L46 58H8z" fill="#fff"/><path d="M4 44l18-12h38L46 58H8z" fill="#17324d" opacity=".10"/><path d="M32 47l26-9-6 11z" fill="#17324d" opacity=".32"/><path d="M14 47L20 8l22-5v44z" fill="#ff7a1a"/><path d="M42 3v44l8-5V10z" fill="#c9530a"/><path d="M20 8l22-5-4 44H14z" fill="#ffa04f"/></svg><span>TiltPop</span></a>
+    <div class="head"><h1>Anamorphic drawing generator</h1><p>Print a photo that stands up off the paper.</p></div>
+    <div class="tools">
+      <button class="tab" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg><use href="#i-undo"/></svg></button>
+      <button class="tab" id="unit" aria-label="Change units"><b>cm</b></button>
+      <button class="tab" id="theme" aria-label="Day or evening light"><svg class="d"><use href="#i-moon"/></svg><svg class="n"><use href="#i-sun"/></svg></button>
+    </div>
+  </header>
+
+  <div class="views" id="views">
+    <div class="meter" id="meter" role="status"><b id="mnum">0 %</b><span id="mtxt">distorted from here</span></div>
+    <div class="swing">
+      <button class="tab" id="vabove">From above</button>
+      <label class="rail"><span class="sr">Swing the view from above down to the camera</span><input type="range" id="swing" min="0" max="1000" value="0"></label>
+      <button class="tab go" id="vsweet">Sweet spot</button>
+      <button class="tab" id="vsetup" aria-pressed="false">How it works</button>
+    </div>
+  </div>
+
+  <figure class="inset" id="inset"><button id="openflat" aria-label="Look at the flat print"><canvas id="flat" width="150" height="212"></canvas></button><figcaption><b>Your print</b><span id="insetinfo"></span></figcaption></figure>
+</section>
+
+<section class="panel" id="panel" aria-label="Make your illusion">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t1" aria-controls="p1" aria-selected="true"><i>1</i>Picture</button>
+    <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1"><i>2</i>Camera</button>
+    <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1"><i>3</i>Shadow</button>
+    <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1"><i>4</i>Print</button>
+  </div>
+  <div class="sheetbody">
+    <div class="pane" role="tabpanel" id="p1" aria-labelledby="t1">
+      <div class="now"><canvas id="nowpic" width="132" height="132"></canvas><div><span class="tag" id="nowtag">Example</span><h2 id="nowname">Toy cat</h2><p id="nowtxt">A sample to play with. Put your own picture on the table next.</p></div></div>
+      <button class="btn big" id="pick">Use my picture</button><input type="file" id="file" accept="image/*" hidden>
+      <p class="hint">Or drop it anywhere on the page, or paste it. It never leaves this device.</p>
+      <button class="btn soft" id="edit">Clean up the background</button>
+      <h3>Or try an example</h3>
+      <div class="examples" id="examples"></div>
+      <p class="tip"><b>Best photos:</b> one thing on a plain sheet, photographed from slightly above, all of it in the picture.</p>
+    </div>
+    <div class="pane" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+      <h2>Where will the camera be?</h2>
+      <div class="presets" id="presets"></div>
+      <div class="side"><svg id="side" viewBox="0 0 320 176" role="img" aria-label="Side view of the table. Drag the phone or the top of the object."></svg><small>Side view. Drag the phone or the object.</small></div>
+      <div class="ctl" data-k="want"><label for="n-want">Object height</label><input type="range" id="r-want" aria-label="Object height"><span class="num"><input id="n-want" inputmode="decimal"><em></em></span></div>
+      <div class="ctl" data-k="H"><label for="n-H">Lens above the table</label><input type="range" id="r-H" aria-label="Lens above the table"><span class="num"><input id="n-H" inputmode="decimal"><em></em></span></div>
+      <div class="ctl" data-k="D"><label for="n-D">Lens to the object's feet</label><input type="range" id="r-D" aria-label="Lens to the object's feet, along the table"><span class="num"><input id="n-D" inputmode="decimal"><em></em></span></div>
+      <div class="note" id="fitnote" role="status"></div>
+    </div>
+    <div class="pane" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+      <h2>Make it sit on the paper</h2>
+      <label class="sw"><input type="checkbox" id="shadow"><span></span>Floor shadow</label>
+      <div class="group" id="g-shadow">
+        <div class="ctl" data-k="sun"><label for="r-sun">Falls to the</label><input type="range" id="r-sun" min="-75" max="75" step="1"><output id="o-sun"></output></div>
+        <div class="ctl" data-k="slen"><label for="r-slen">Length</label><input type="range" id="r-slen" min="30" max="160" step="1"><output id="o-slen"></output></div>
+        <div class="ctl" data-k="dark"><label for="r-dark">Darkness</label><input type="range" id="r-dark" min="15" max="90" step="1"><output id="o-dark"></output></div>
+      </div>
+      <p class="hint">Put a lamp or window on the opposite side and the printed shadow matches the real ones.</p>
+      <label class="sw"><input type="checkbox" id="cut"><span></span>Cut line, so it breaks the paper edge</label>
+      <div class="group" id="g-cut"><div class="ctl" data-k="over"><label for="r-over">Sticks out</label><input type="range" id="r-over" min="8" max="65" step="1"><output id="o-over"></output></div></div>
+      <h3>Paper pattern</h3>
+      <div class="seg" id="pattern" role="radiogroup" aria-label="Paper pattern"><button role="radio" data-v="squares">Squares</button><button role="radio" data-v="dots">Dots</button><button role="radio" data-v="plain">Plain</button></div>
+      <p class="hint">Flat squares tell the eye where the table is, so the object pops more.</p>
+    </div>
+    <div class="pane" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+      <h2>Print it at true size</h2>
+      <div class="row2"><div><h3>Paper</h3><div class="seg" id="paper" role="radiogroup" aria-label="Paper size"><button role="radio" data-v="a4">A4</button><button role="radio" data-v="letter">Letter</button></div></div>
+      <div><h3>Direction</h3><div class="seg" id="dir" role="radiogroup" aria-label="Paper direction"><button role="radio" data-v="0">Tall</button><button role="radio" data-v="1">Wide</button></div></div></div>
+      <div class="tilesrow"><div class="steps"><span>Sheets across</span><button data-t="cols" data-d="-1" aria-label="Fewer sheets across">&minus;</button><b id="cols">1</b><button data-t="cols" data-d="1" aria-label="More sheets across">+</button></div>
+      <div class="steps"><span>Sheets deep</span><button data-t="rows" data-d="-1" aria-label="Fewer sheets deep">&minus;</button><b id="rows">1</b><button data-t="rows" data-d="1" aria-label="More sheets deep">+</button></div></div>
+      <label class="sw"><input type="checkbox" id="campage"><span></span>Add a camera sheet with a cross for the phone</label>
+      <dl class="facts" id="facts"></dl>
+      <div class="acts"><button class="btn big" id="pdf">Save true-size PDF</button><button class="btn soft" id="print">Print</button><button class="btn soft" id="png">Save picture</button></div>
+      <p class="hint" id="jobinfo" role="status">Print at 100 % or &ldquo;actual size&rdquo;, never &ldquo;fit to page&rdquo;.</p>
+      <div class="ruler"><h3>Printer shrank it? No reprint needed</h3><div class="mrow"><label for="meas">The <span id="nominal">10 cm</span> ruler on my print measures</label><span class="num"><input id="meas" inputmode="decimal" placeholder="10"><em></em></span></div><p id="measout" role="status"></p></div>
+    </div>
+  </div>
+  <div class="next"><button class="btn" id="next">Next: camera</button></div>
+</section>
+</main>
+
+<section class="below">
+  <h2>Why a flat print looks solid</h2>
+  <div class="folds">
+    <article><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M0 104h220v26H0z" class="f1"/><path d="M34 26l78 78h88z" fill="#ff7a1a" opacity=".16"/><path d="M112 104V62h26v42z" class="f3"/><path d="M138 62v42l7-4V66z" class="f4"/><path d="M34 26L112 104M34 26L200 104" class="ray"/><path d="M112 103h88v5h-88z" class="f3"/><path d="M22 34l12-16 6 5-12 16z" class="f5"/></svg><h3>One eye, one direction</h3><p>A camera only knows the direction each bit of colour comes from, not how far away it is. TiltPop follows every line of sight past the object and down to the table.</p></article>
+    <article><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M20 118l44-104h112l28 104z" class="f1"/><path d="M92 102L76 26h74l-26 76z" class="f3"/><path d="M92 102L76 26h34l-2 76z" class="f3b"/></svg><h3>The ink lands stretched</h3><p>Where the line of sight meets the paper, that is where the ink goes. From above it looks smeared: wider and longer the further it is from you.</p></article>
+    <article><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M30 112l36-40h100l28 40z" class="f1"/><path d="M106 92l70-18-24 24z" class="sh"/><path d="M84 98L92 14h40v84z" class="f3"/><path d="M132 14v84l10-8V22z" class="f4"/></svg><h3>From the mark, it stands</h3><p>Put the lens at the printed spot and all the lines of sight match again. A floor shadow and a cut paper edge remove the last clues that it is flat.</p></article>
+  </div>
+  <div class="cols">
+    <div><h2>Film it with your phone</h2><ol>
+      <li>Print, then check the ruler on the front edge. Lay the sheet flat, tape the corners if they curl.</li>
+      <li>Cut along the orange dashes if you switched on the cut line, and put the sheet on a table with a plain colour.</li>
+      <li>Put the lens at the camera mark. Use the normal 1x lens and tap the object to focus.</li>
+      <li>Move the phone a few millimetres until the object stands up straight, then lock it on a stack of books or a stand.</li>
+      <li>Start recording, let a hand turn the paper or slide a real cup next to it. That shows the trick.</li></ol></div>
+    <div><h2>Questions</h2>
+      <details><summary>Why does it look flat to me in real life?</summary><p>You have two eyes and they see two slightly different pictures, so your brain measures the distance. Close one eye, or look at the phone screen. The further away the camera is, the weaker this effect gets.</p></details>
+      <details><summary>Does it work from every side?</summary><p>No, only from the camera mark. That is how every anamorphic drawing works, also the big 3D street paintings.</p></details>
+      <details><summary>Which photo should I take?</summary><p>Stand about where the camera will be later and photograph the object slightly from above, on a plain sheet, with nothing cut off. A photo taken straight from the front works too, it just looks a little less natural.</p></details>
+      <details><summary>Is my picture uploaded?</summary><p>No. There is no server behind this page. Your last picture and settings are kept in this browser so you can go on later.</p></details></div>
+  </div>
+  <footer><p>TiltPop is free and open source. <a href="https://github.com/PriyanshuGeTRekT/anamorphic-3d-illusion-generator-from-photo">Code and help on GitHub</a></p></footer>
+</section>
+
+<dialog id="editor" aria-labelledby="edh"><div class="ed">
+  <div class="edhead"><h2 id="edh">Clean up the background</h2><button class="x" id="edx" aria-label="Close without saving">&times;</button></div>
+  <div class="edmain"><div class="edwrap" id="edwrap"><canvas id="edc" tabindex="0" aria-label="Picture. Paint to erase or bring back."></canvas><div id="brushring" hidden></div></div>
+  <div class="edtools">
+    <div class="seg" id="tool" role="radiogroup" aria-label="Tool"><button role="radio" data-v="pick">Pick colour</button><button role="radio" data-v="erase">Erase</button><button role="radio" data-v="keep">Bring back</button></div>
+    <p class="hint" id="toolhint"></p>
+    <div class="ctl" id="c-str"><label for="strength">Strength</label><input type="range" id="strength" min="0" max="100"><output id="o-str"></output></div>
+    <div class="ctl" id="c-size"><label for="bsize">Brush size</label><input type="range" id="bsize" min="4" max="120"><output id="o-size"></output></div>
+    <div class="bgcol"><span>Background colour</span><i id="swatch"></i></div>
+    <label class="sw"><input type="checkbox" id="inner"><span></span>Also clear holes inside</label>
+    <div class="edrow"><button class="btn soft" id="edundo" disabled>Undo stroke</button><button class="btn soft" id="edreset">Start over</button></div>
+    <p class="note" id="edwarn" role="status" hidden></p>
+    <button class="btn big" id="edok">Stand it up</button>
+  </div></div></div></dialog>
+<dialog id="flatdlg" aria-labelledby="flh"><div class="ed fl"><div class="edhead"><h2 id="flh">The flat print</h2><button class="x" id="flx" aria-label="Close">&times;</button></div><div class="pages" id="pages"></div></div></dialog>
+<div id="drop" hidden><b>Drop your picture on the table</b></div>
+<div id="toast" role="status" hidden><span></span><button class="tab" hidden>Undo</button></div>
+<div id="printroot" aria-hidden="true"></div>
+<noscript><p class="nogl">TiltPop needs JavaScript to calculate the print.</p></noscript>
+<script src="js/engine.js"></script><script src="js/cutout.js"></script><script src="js/pdf.js"></script><script src="js/pages.js"></script><script src="js/examples.js"></script><script src="js/scene.js"></script><script src="js/app.js"></script>
+</body>
+</html>
