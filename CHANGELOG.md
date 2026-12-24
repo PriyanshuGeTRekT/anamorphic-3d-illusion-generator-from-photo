@@ -12,4 +12,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 3D table view from above down to the sweet spot, with a live distortion number.
 - True-size PDF and printing on A4 or Letter, on up to 6 x 6 sheets, with a check ruler, a camera arrow and a camera sheet.
 - Correction for prints that came out too small or too big.
+- A look at every page before printing, and a picture of the 3D table to save.
 - Seven example objects and one example photo.

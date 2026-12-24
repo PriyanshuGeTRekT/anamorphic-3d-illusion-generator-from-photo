@@ -29,6 +29,10 @@ for (const cfg of [base, { ...base, D: 30, H: 20, want: 8 }, { ...base, D: 60, H
   const L = E.layout({ ...base, paper, landscape, D, H, want }, pic); ok(L.front >= E.FRONT - 1e-6 && L.len + E.MARGIN <= L.far + 1e-6, `length fits ${paper} ${D} ${H} ${want}`);
   ok(E.toFloor(L.cam, 1, 1)[0] <= L.sheet.w / 2 - E.MARGIN + 1e-3 || L.h <= .5, `width fits ${paper} ${D} ${H} ${want}`); }
   const s = E.sheetsFor({ ...base, D: 130, H: 150 }, 40, pic.profile, 1, 6); ok(s && E.fits(130, 150, 40, E.sheetSize({ paper: 'a4', ...s }), pic.profile, 1), 'suggested sheets fit'); }
+// 3b. the camera never ends up over the paper, and the page only offers sheets that really help
+{ const pic = picOf(grid(128), 128, 128); for (const D of [12, 14, 40, 150, 300]) for (const H of [10, 36, 250]) for (const rows of [1, 3, 6]) { const p = { ...base, D, H, rows }, L = E.layout(p, pic); ok(L.paperDist > 8.9, `lens in front of the paper ${D} ${H} ${rows}: ${L.paperDist}`); ok(L.len + E.MARGIN <= L.far + 1e-6, `still fits ${D} ${H} ${rows}`); }
+  for (const [D, H, want] of [[300, 250, 120], [40, 36, 20], [14, 14, 14]]) { const p = { ...base, D, H, want }, now = E.layout(p, pic).h, b = E.biggerPrint(p, want, pic.profile, 1, 6); ok(b && b.h > now, `more sheets offered ${D} ${H}`); if (b) near(E.layout({ ...p, ...b, want: b.h }, pic).h, b.h, .01, 'offered height is reached'); }
+  ok(E.biggerPrint({ ...base, D: 130, H: 150, cols: 6, rows: 6 }, 500, pic.profile, 1, 6) === null, 'nothing offered beyond 6 x 6'); }
 // 4. rulers and camera mark
 { const pic = picOf(grid(128), 128, 128), L = E.layout(base, pic); for (const [unit, len] of [['cm', 10], ['in', 10.16]]) { const r = E.marks(L, base, null, unit).find(m => m.id === 'ruler'); near(r.p[1][0] - r.p[0][0], len, 1e-9, 'ruler ' + unit); }
   for (const D of [30, 40, 60, 130]) { const p = { ...base, D }, l = E.layout(p, pic), cp = Pages.cameraPage(l, p, 'cm'), ring = cp.marks.find(m => m.id === 'cross').p, y = (Math.max(...ring.map(q => q[1])) + Math.min(...ring.map(q => q[1]))) / 2;

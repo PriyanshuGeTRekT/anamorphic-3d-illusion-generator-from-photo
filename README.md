@@ -33,7 +33,7 @@ People love the drawings that seem to stand on the table, but making one normall
 - **It always fits** - the object is never drawn bigger than your paper allows. One click spreads it over more sheets.
 - **Shadow and cut line** - a soft floor shadow from the direction you choose, and dashes to cut along so the object sticks out over the paper edge.
 - **See it first** - swing from the smeared view from above down to the sweet spot. A number shows how distorted the print looks from where you are.
-- **True-size print** - A4 or Letter, one sheet or up to 6 x 6, as a PDF or straight to the printer, with a check ruler and a camera sheet.
+- **True-size print** - A4 or Letter, one sheet or up to 6 x 6, as a PDF or straight to the printer, with a check ruler and a camera sheet. You can look at every page first.
 - **A saved print when the printer shrinks it** - type in what the printed ruler really measures and TiltPop tells you the new camera spot.
 
 ## Open it

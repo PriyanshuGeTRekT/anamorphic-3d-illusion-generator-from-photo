@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://priyanshugetrekt.github.io/anamorphic-3d-illusion-generator-from-photo/docs/banner.png">
 <link rel="icon" href="docs/icon.png">
 <link rel="stylesheet" href="css/style.css">
-<script>try{var t=JSON.parse(localStorage.getItem('tiltpop')||'{}').theme;document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day')}catch(e){document.documentElement.dataset.theme='day'}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('tiltpop')||'{}').theme;document.documentElement.dataset.theme=t==='day'||t==='night'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day')}catch(e){document.documentElement.dataset.theme='day'}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -102,9 +102,9 @@
       <div class="tilesrow"><div class="steps"><span>Sheets across</span><button data-t="cols" data-d="-1" aria-label="Fewer sheets across">&minus;</button><b id="cols">1</b><button data-t="cols" data-d="1" aria-label="More sheets across">+</button></div>
       <div class="steps"><span>Sheets deep</span><button data-t="rows" data-d="-1" aria-label="Fewer sheets deep">&minus;</button><b id="rows">1</b><button data-t="rows" data-d="1" aria-label="More sheets deep">+</button></div></div>
       <label class="sw"><input type="checkbox" id="campage"><span></span>Add a camera sheet with a cross for the phone</label>
-      <dl class="facts" id="facts"></dl>
-      <div class="acts"><button class="btn big" id="pdf">Save true-size PDF</button><button class="btn soft" id="print">Print</button><button class="btn soft" id="png">Save picture</button></div>
+      <div class="acts"><button class="btn big" id="pdf">Save true-size PDF</button><button class="btn soft" id="print">Print</button><button class="btn soft" id="png">Save picture</button><button class="btn soft wide" id="seepages">Look at the pages first</button></div>
       <p class="hint" id="jobinfo" role="status">Print at 100 % or &ldquo;actual size&rdquo;, never &ldquo;fit to page&rdquo;.</p>
+      <dl class="facts" id="facts"></dl>
       <div class="ruler"><h3>Printer shrank it? No reprint needed</h3><div class="mrow"><label for="meas">The <span id="nominal">10 cm</span> ruler on my print measures</label><span class="num"><input id="meas" inputmode="decimal" placeholder="10"><em></em></span></div><p id="measout" role="status"></p></div>
     </div>
   </div>

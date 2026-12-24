@@ -91,6 +91,13 @@
     return best;
   }
 
+  // the tallest object up to `want` for which more sheets help, and how many it takes
+  function biggerPrint(p, want, profile, aspect, max) {
+    max = max || 6; const now = sheetSize(p), top = Math.max(...[false, true].map(landscape => maxHeight(p.D, p.H, sheetSize({ paper: p.paper, landscape, cols: max, rows: max }), profile, aspect)));
+    const goal = Math.min(want, p.H * .9), h = goal <= top ? goal : Math.floor(top * 2) / 2, s = h > 0 && sheetsFor(p, h, profile, aspect, max);
+    return s && s.cols * s.rows > now.cols * now.rows && h > maxHeight(p.D, p.H, now, profile, aspect) * 1.05 ? { ...s, h } : null;
+  }
+
   /* Everything that follows from the settings:
    * p = { D, H, want, paper, landscape, cols, rows, cut, over, sun, slen } ; pic = { aspect, profile, foot } */
   function layout(p, pic) {
@@ -99,7 +106,7 @@
     const h = Math.max(.5, Math.min(p.want, max));
     const cam = view(p.D, p.H, h), len = printLength(p.D, p.H, h);
     const free = Math.max(0, sheet.h - FRONT - MARGIN - len);
-    const front = FRONT + free * .32;                      // paper in front of the feet
+    const front = FRONT + Math.min(free * .32, Math.max(0, p.D - 9 - FRONT)); // paper in front of the feet, but never under the camera
     const far = sheet.h - front;
     // cut line: `over` = share of the visible object that sticks out over the paper edge
     const cutY = p.cut ? toFloor(cam, 0, 1 - 2 * Math.min(.7, Math.max(.05, p.over)))[1] : null;
@@ -326,6 +333,6 @@
   // lens position when the printer changed the size: everything scales together
   const rescale = (p, measured, nominal) => ({ D: p.D * measured / nominal, H: p.H * measured / nominal, k: measured / nominal });
 
-  return { PAPERS, MARGIN, STRIP, FRONT, view, toFloor, toPicture, printLength, profileOf, footOf, sheetSize, fits, maxHeight, sheetsFor, layout, distortion, misfit,
+  return { PAPERS, MARGIN, STRIP, FRONT, view, toFloor, toPicture, printLength, profileOf, footOf, sheetSize, fits, maxHeight, sheetsFor, biggerPrint, layout, distortion, misfit,
     mips, sample, boxBlur, shadowMap, cutMap, paint, marks, fmtLen, cameraSheet, rescale, flood };
 });
